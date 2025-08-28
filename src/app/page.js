@@ -1,103 +1,129 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+
+export default function AdminPage() {
+  const [users, setUsers] = useState([]);
+  const [message, setMessage] = useState("");
+  const [url, setUrl] = useState("");
+  const [type, setType] = useState("all"); // all | single | multiple
+  const [selectedUser, setSelectedUser] = useState(""); // for single
+  const [selectedUsers, setSelectedUsers] = useState([]); // for multiple
+  const [status, setStatus] = useState("");
+
+  // 🔹 Fetch all users from backend
+ useEffect(() => {
+  fetch("http://localhost:3000/api/user")
+    .then((res) => res.json())
+    .then((data) => {
+      console.log("🔹 Users API Response:", data); // 👀 debug
+      if (data.success) {
+        setUsers(data.users);
+      } else {
+        console.error("❌ Backend error:", data.error);
+      }
+    })
+    .catch((err) => console.error("❌ Fetch error:", err));
+}, []);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    let body = { type, message, url };
+
+    if (type === "single") {
+  body.userId = selectedUser;  // 👈 backend expects this
+}  else if (type === "multiple") {
+  body.selectedIds = selectedUsers}; 
+
+    try {
+      const res = await fetch("http://localhost:3000/api/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        setStatus(`✅ Sent successfully to ${data.sent} users`);
+      } else {
+        setStatus("❌ Error: " + data.error);
+      }
+    } catch (err) {
+      setStatus("❌ Request failed: " + err.message);
+    }
+  };
+
+  const handleUserSelect = (e) => {
+    const value = e.target.value;
+    if (selectedUsers.includes(value)) {
+      setSelectedUsers(selectedUsers.filter((u) => u !== value));
+    } else {
+      setSelectedUsers([...selectedUsers, value]);
+    }
+  };
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.js
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div style={{ padding: 20 }}>
+      <h1>🚀 Push Notification Admin (3001)</h1>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 400 }}>
+        <textarea
+          placeholder="Enter message"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          required
+        />
+
+        <input
+          type="text"
+          placeholder="Redirect URL (optional)"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+        />
+
+        <select value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="all">All Users</option>
+          <option value="single">Single User</option>
+          <option value="multiple">Multiple Users</option>
+        </select>
+
+        {type === "single" && (
+  <select
+    value={selectedUser}
+    onChange={(e) => setSelectedUser(e.target.value)}
+    required
+  >
+    <option value="">-- Select User --</option>
+    {users.map((u) => (
+      <option key={u._id} value={u._id}>
+        {u.name}
+      </option>
+    ))}
+          </select>
+        )}
+
+        {type === "multiple" && (
+  <div>
+    <p>Select Users:</p>
+    {users.map((u) => (
+      <label key={u._id} style={{ display: "block" }}>
+        <input
+          type="checkbox"
+          value={u._id}  // 👈 send _id not name
+          checked={selectedUsers.includes(u._id)}
+          onChange={handleUserSelect}
+        />
+        {u.name}
+      </label>
+    ))}
+          </div>
+        )}
+
+        <button type="submit">Send Notification</button>
+      </form>
+
+      {status && <p>{status}</p>}
     </div>
   );
 }
