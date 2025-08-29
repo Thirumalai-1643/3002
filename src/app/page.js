@@ -11,10 +11,9 @@ export default function AdminPage() {
   const [selectedUsers, setSelectedUsers] = useState([]); // for multiple
   const [status, setStatus] = useState("");
 
+  const API = process.env.NEXT_PUBLIC_BACKEND_URL;
 
-    const API = process.env.NEXT_PUBLIC_BACKEND_URL;
-
-      // ✅ Debug: log API once
+  // ✅ Debug API URL
   useEffect(() => {
     console.log("🌍 Backend API:", API);
   }, [API]);
@@ -48,24 +47,32 @@ export default function AdminPage() {
     let body = { type, message, url };
 
     if (type === "single") {
-  body.userId = selectedUser;  // 👈 backend expects this
-}  else if (type === "multiple") {
-  body.selectedIds = selectedUsers}; 
+      body.userId = selectedUser; // 👈 backend expects this
+    } else if (type === "multiple") {
+      body.selectedIds = selectedUsers; // ✅ fixed bug
+    }
 
     try {
-       const res = await fetch(`${API}/api/send`, {
+      const res = await fetch(`${API}/api/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
 
+      if (!res.ok) {
+        throw new Error(`Server responded with ${res.status}`);
+      }
+
       const data = await res.json();
+      console.log("🔹 Send API Response:", data);
+
       if (data.success) {
-        setStatus(`✅ Sent successfully to ${data.sent} users`);
+        setStatus(`✅ Sent successfully to ${data.tokensSent} users`); // ✅ fixed key
       } else {
         setStatus("❌ Error: " + data.error);
       }
     } catch (err) {
+      console.error("❌ Request failed:", err);
       setStatus("❌ Request failed: " + err.message);
     }
   };
@@ -83,7 +90,10 @@ export default function AdminPage() {
     <div style={{ padding: 20 }}>
       <h1>🚀 Push Notification Admin (3001)</h1>
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 400 }}>
+      <form
+        onSubmit={handleSubmit}
+        style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 400 }}
+      >
         <textarea
           placeholder="Enter message"
           value={message}
@@ -105,34 +115,34 @@ export default function AdminPage() {
         </select>
 
         {type === "single" && (
-  <select
-    value={selectedUser}
-    onChange={(e) => setSelectedUser(e.target.value)}
-    required
-  >
-    <option value="">-- Select User --</option>
-    {users.map((u) => (
-      <option key={u._id} value={u._id}>
-        {u.name}
-      </option>
-    ))}
+          <select
+            value={selectedUser}
+            onChange={(e) => setSelectedUser(e.target.value)}
+            required
+          >
+            <option value="">-- Select User --</option>
+            {users.map((u) => (
+              <option key={u._id} value={u._id}>
+                {u.name}
+              </option>
+            ))}
           </select>
         )}
 
         {type === "multiple" && (
-  <div>
-    <p>Select Users:</p>
-    {users.map((u) => (
-      <label key={u._id} style={{ display: "block" }}>
-        <input
-          type="checkbox"
-          value={u._id}  // 👈 send _id not name
-          checked={selectedUsers.includes(u._id)}
-          onChange={handleUserSelect}
-        />
-        {u.name}
-      </label>
-    ))}
+          <div>
+            <p>Select Users:</p>
+            {users.map((u) => (
+              <label key={u._id} style={{ display: "block" }}>
+                <input
+                  type="checkbox"
+                  value={u._id} // 👈 send _id not name
+                  checked={selectedUsers.includes(u._id)}
+                  onChange={handleUserSelect}
+                />
+                {u.name}
+              </label>
+            ))}
           </div>
         )}
 
