@@ -11,20 +11,36 @@ export default function AdminPage() {
   const [selectedUsers, setSelectedUsers] = useState([]); // for multiple
   const [status, setStatus] = useState("");
 
+
+    const API = process.env.NEXT_PUBLIC_BACKEND_URL;
+
+      // ✅ Debug: log API once
+  useEffect(() => {
+    console.log("🌍 Backend API:", API);
+  }, [API]);
+
   // 🔹 Fetch all users from backend
- useEffect(() => {
-  fetch("http://localhost:3000/api/user")
-    .then((res) => res.json())
-    .then((data) => {
-      console.log("🔹 Users API Response:", data); // 👀 debug
-      if (data.success) {
-        setUsers(data.users);
-      } else {
-        console.error("❌ Backend error:", data.error);
-      }
-    })
-    .catch((err) => console.error("❌ Fetch error:", err));
-}, []);
+  useEffect(() => {
+    if (!API) {
+      console.error("❌ API URL not defined. Check NEXT_PUBLIC_BACKEND_URL");
+      return;
+    }
+
+    fetch(`${API}/api/user`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Network response was not ok");
+        return res.json();
+      })
+      .then((data) => {
+        console.log("🔹 Users API Response:", data);
+        if (data.success) {
+          setUsers(data.users);
+        } else {
+          console.error("❌ Backend error:", data.error);
+        }
+      })
+      .catch((err) => console.error("❌ Fetch error:", err.message));
+  }, [API]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -37,7 +53,7 @@ export default function AdminPage() {
   body.selectedIds = selectedUsers}; 
 
     try {
-      const res = await fetch("http://localhost:3000/api/send", {
+       const res = await fetch(`${API}/api/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
