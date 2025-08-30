@@ -11,14 +11,20 @@ export default function AdminPage() {
   const [selectedUsers, setSelectedUsers] = useState([]); // for multiple
   const [status, setStatus] = useState("");
 
-  // 🔹 Fetch all users directly
+  // 🔹 Fetch all users
   useEffect(() => {
-    fetch("  http://192.168.1.3:3000/api/user") // 👈 direct URL
+    if (!process.env.NEXT_PUBLIC_BACKEND_URL) {
+      console.error("❌ API URL not defined. Check NEXT_PUBLIC_BACKEND_URL");
+      return;
+    }
+
+    fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user`, { method: "GET" })
       .then((res) => {
-        if (!res.ok) throw new Error("Network response was not ok");
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
         return res.json();
       })
       .then((data) => {
+        console.log("🔹 Users API Response:", data);
         if (data.success) {
           setUsers(data.users);
         } else {
@@ -28,6 +34,7 @@ export default function AdminPage() {
       .catch((err) => console.error("❌ Fetch error:", err.message));
   }, []);
 
+  // 🔹 Send notification
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -40,11 +47,15 @@ export default function AdminPage() {
     }
 
     try {
-      const res = await fetch("http://192.168.1.3:3000/api/send", { // 👈 direct URL
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/send`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+
+      if (!res.ok) {
+        throw new Error(`Server responded with ${res.status}`);
+      }
 
       const data = await res.json();
       console.log("🔹 Send API Response:", data);
@@ -60,6 +71,7 @@ export default function AdminPage() {
     }
   };
 
+  // 🔹 Select multiple users
   const handleUserSelect = (e) => {
     const value = e.target.value;
     if (selectedUsers.includes(value)) {
@@ -70,93 +82,69 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center p-6">
-      <div className="bg-white shadow-xl rounded-2xl p-8 max-w-lg w-full">
-        <h1 className="text-2xl font-bold text-indigo-600 mb-6 text-center">
-          🚀 Push Notification Admin (3001)
-        </h1>
+    <div style={{ padding: 20 }}>
+      <h1>🚀 Push Notification Admin (3001)</h1>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <textarea
-            placeholder="Enter your message"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            required
-            className="border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-400 outline-none"
-          />
+      <form
+        onSubmit={handleSubmit}
+        style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 400 }}
+      >
+        <textarea
+          placeholder="Enter message"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          required
+        />
 
-          <input
-            type="text"
-            placeholder="Redirect URL (optional)"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            className="border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-indigo-400 outline-none"
-          />
+        <input
+          type="text"
+          placeholder="Redirect URL (optional)"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+        />
 
+        <select value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="all">All Users</option>
+          <option value="single">Single User</option>
+          <option value="multiple">Multiple Users</option>
+        </select>
+
+        {type === "single" && (
           <select
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            className="border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-purple-400 outline-none"
+            value={selectedUser}
+            onChange={(e) => setSelectedUser(e.target.value)}
+            required
           >
-            <option value="all">All Users</option>
-            <option value="single">Single User</option>
-            <option value="multiple">Multiple Users</option>
+            <option value="">-- Select User --</option>
+            {users.map((u) => (
+              <option key={u._id} value={u._id}>
+                {u.name}
+              </option>
+            ))}
           </select>
-
-          {type === "single" && (
-            <select
-              value={selectedUser}
-              onChange={(e) => setSelectedUser(e.target.value)}
-              required
-              className="border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-pink-400 outline-none"
-            >
-              <option value="">-- Select User --</option>
-              {users.map((u) => (
-                <option key={u._id} value={u._id}>
-                  {u.name}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {type === "multiple" && (
-            <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg">
-              <p className="text-sm text-gray-600 mb-2">Select Users:</p>
-              <div className="flex flex-col gap-2 max-h-40 overflow-y-auto">
-                {users.map((u) => (
-                  <label key={u._id} className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      value={u._id}
-                      checked={selectedUsers.includes(u._id)}
-                      onChange={handleUserSelect}
-                      className="accent-pink-500"
-                    />
-                    <span>{u.name}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-lg transition"
-          >
-            Send Notification
-          </button>
-        </form>
-
-        {status && (
-          <p
-            className={`mt-4 text-center font-medium ${
-              status.startsWith("✅") ? "text-green-600" : "text-red-600"
-            }`}
-          >
-            {status}
-          </p>
         )}
-      </div>
+
+        {type === "multiple" && (
+          <div>
+            <p>Select Users:</p>
+            {users.map((u) => (
+              <label key={u._id} style={{ display: "block" }}>
+                <input
+                  type="checkbox"
+                  value={u._id}
+                  checked={selectedUsers.includes(u._id)}
+                  onChange={handleUserSelect}
+                />
+                {u.name}
+              </label>
+            ))}
+          </div>
+        )}
+
+        <button type="submit">Send Notification</button>
+      </form>
+
+      {status && <p>{status}</p>}
     </div>
   );
 }
