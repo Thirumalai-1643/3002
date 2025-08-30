@@ -13,7 +13,7 @@ export default function AdminPage() {
 
   // 🔹 Fetch all users directly
   useEffect(() => {
-    fetch("http://192.168.1.3:3000/api/user") // 👈 direct URL
+    fetch("  http://192.168.1.3:3000/api/user") // 👈 direct URL
       .then((res) => {
         if (!res.ok) throw new Error("Network response was not ok");
         return res.json();
